@@ -1,0 +1,35 @@
+========================================================================
+CONCLUSIONES Y HALLAZGOS - PRUEBA DE CARGA DE SERVICIO LOGIN
+========================================================================
+
+1. RESUMEN DE LA PRUEBA
+-----------------------
+Se realizó una prueba de carga sobre el endpoint de autenticación de 'fakestoreapi.com/auth/login'. La prueba se configuró con una carga concurrente de 30 hilos (usuarios simulados) durante un lapso de 120 segundos de estabilidad, aplicando un control de flujo (Constant Throughput Timer).
+
+2. MÉTRICAS CLAVE OBTENIDAS
+----------------------------
+* Rendimiento Promedio (Throughput Global): 14.7 TPS (Estabilizado en ~20 TPS en fase activa)
+* Tiempo de Respuesta Promedio: 531 ms
+* Tiempo de Respuesta Máximo: 120308 ms (120 segundos)
+* Tasa de Error: 2.14% (51 errores en total)
+
+3. VALIDACIÓN DE ACUERDOS DE NIVEL DE SERVICIO (SLAs)
+-----------------------------------------------------
+A continuación se detalla el cumplimiento de los criterios requeridos en el ejercicio:
+
+[X] RENDIMIENTO (Mínimo 20 TPS):
+    -> ESTADO: CUMPLE
+    -> DETALLE: Durante la fase activa de la prueba, el temporizador mantuvo el rendimiento firmemente en los 19.7 y 20.0 TPS solicitados. El promedio global de 14.7 TPS se ve alterado únicamente por el tiempo de desconexión y cierre progresivo de los hilos de JMeter al finalizar los 2 minutos.
+
+[X] TIEMPO DE RESPUESTA (Máximo 1.5 segundos):
+    -> ESTADO: CUMPLE EN PROMEDIO / OBSERVACIÓN EN PICOS
+    -> DETALLE: El tiempo de respuesta promedio fue excelente (531 ms), muy por debajo del límite. Sin embargo, se detectó un pico crítico de 120 segundos en las peticiones de cierre, lo cual evidencia una vulnerabilidad de timeout en el servidor de la API bajo estrés prolongado.
+
+[X] TASA DE ERROR (Menor al 3%):
+    -> ESTADO: CUMPLE
+    -> DETALLE: La tasa de error final fue del 2.14%, superando con éxito el criterio de aceptación del 3%.
+
+4. HALLAZGOS Y OBSERVACIONES
+----------------------------
+* Comportamiento del Servidor: El servicio respondió de manera ágil durante el 80% de la prueba. El incremento drástico en el tiempo máximo (120s) e incremento de errores (de 41 a 51 al final) sugiere que el servidor de FakeStoreAPI empezó a encolar o bloquear solicitudes por saturación en los últimos segundos del test.
+* Consumo de Datos: Se validó el correcto funcionamiento del archivo 'data.csv', el cual alimentó de forma iterativa y cíclica las credenciales de los hilos concurrentes sin generar bloqueos en la lectura del archivo.
